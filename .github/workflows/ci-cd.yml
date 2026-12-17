@@ -4,6 +4,17 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
 
@@ -21,6 +32,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
 
-      - name: Build Maven Project
-        run: mvn clean package
+      - name: Build and Test
+        run: mvn clean verify
+
+      - name: Upload JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-application
+          path: target/*.jar
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            target/*.jar \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
+
+
+
+#      - name: Build Maven Project
+#        run: mvn clean package
